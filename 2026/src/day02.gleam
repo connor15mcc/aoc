@@ -7,9 +7,18 @@ import gleam/string
 import simplifile
 
 pub fn solve(program: String) -> Int {
+  let colors = ["r", "o", "y", "g", "b", "v"]
   // { color: 0-based idx }
   let pattern =
-    ["r", "o", "y", "g", "b", "v"]
+    colors
+    |> list.index_map(fn(c, idx) { #(c, idx) })
+    |> dict.from_list
+
+  // { color: distance from the starting position }
+  let priority =
+    colors
+    |> list.reverse
+    |> rotate(by: list.length(colors) - 1)
     |> list.index_map(fn(c, idx) { #(c, idx) })
     |> dict.from_list
 
@@ -18,6 +27,12 @@ pub fn solve(program: String) -> Int {
     program
     |> string.trim
     |> string.to_graphemes
+    |> list.sort(fn(a, b) {
+      int.compare(
+        dict.get(priority, a) |> result.unwrap(or: 0),
+        dict.get(priority, b) |> result.unwrap(or: 0),
+      )
+    })
     |> list.map(fn(color) {
       case dict.get(pattern, color) {
         Ok(idx) -> idx
@@ -44,6 +59,13 @@ pub fn solve(program: String) -> Int {
       #(to, count + steps)
     })
   count
+}
+
+fn rotate(items: List(a), by offset: Int) -> List(a) {
+  let length = list.length(items)
+  let offset = int.modulo(offset, length) |> result.unwrap(or: 0)
+
+  list.append(list.drop(items, offset), list.take(items, offset))
 }
 
 pub fn main() -> Nil {

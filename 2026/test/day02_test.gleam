@@ -4,10 +4,10 @@ import gleeunit/should
 
 pub fn day02_test() {
   let cases = [
-    #("obbvb", 16),
-    #("roygbv", 11),
-    #("vbgyor", 30),
-    #("vvvvvv", 35),
+    #("rybryb", 32),
+    #("vrvbvg", 33),
+    #("groovyyoyo", 55),
+    #("roygbvroygbvroygbv", 103),
   ]
 
   list.each(cases, fn(test_case) {
