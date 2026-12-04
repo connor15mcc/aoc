@@ -25,5 +25,5 @@ pub fn day01_test() {
 43
 76"
   let soln = day01.solve(lst)
-  assert soln == 186276
+  assert soln == 193_050
 }

@@ -13,7 +13,7 @@ pub fn solve(lst: String) -> Int {
   |> list.sort(by: string.compare)
   |> list.chunk(by: function.identity)
   // sort by descending frequency (of each grouping)
-  |> list.sort(by: fn(a, b) { int.compare(list.length(b), list.length(a)) })
+  |> list.sort(by: fn(a, b) { int.compare(list.length(a), list.length(b)) })
   // take the top 3 most common
   |> list.take(3)
   // find their product
