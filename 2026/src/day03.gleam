@@ -11,39 +11,48 @@ pub type Tree {
   Tree(x: Int, y: Int)
 }
 
-pub fn pairs(items: set.Set(a)) -> set.Set(#(a, a)) {
-  set.fold(items, set.new(), fn(acc, a) {
-    set.fold(items, acc, fn(acc, b) {
-      case a == b {
-        // a pair has two distinct elts: (a, a) is an invalid pair
-        True -> acc
-        False ->
-          case set.contains(#(b, a), in: acc) {
-            // pairs are unordered (even though our tuples are not)
-            // if (b, a) exists, don't insert (a, b)
-            True -> acc
-            False -> set.insert(acc, #(a, b))
-          }
-      }
-    })
+pub fn pairs(items: List(a)) -> set.Set(#(a, a)) {
+  // iterating in order enforces that pairs are unique when unordered
+  // (even though our tuples are not):
+  // we yield (a, b) and never (b, a)
+  items
+  |> list.index_map(fn(a, i) {
+    items
+    //a pair has two distinct elts: (a, a) is an invalid pair
+    |> list.drop(i + 1)
+    |> list.map(fn(b) { #(a, b) })
   })
+  |> list.flatten
+  |> set.from_list
 }
 
-pub fn is_square(forest: set.Set(Tree)) {
-  // corners are the top two corners of a square
-  // ex: A & B if: `A.B`
-  //               `...`
-  //               `C.D`
+pub fn is_square(forest: set.Set(Tree)) -> fn(#(Tree, Tree)) -> Bool {
+  // corners are two adjacent corners of a square, aligned or not (rotated)
+  // ex: A & B (aligned) if: `A.B`
+  //                         `...`
+  //                         `C.D`
+  // ex: A & B (rotated) if: `.A.`
+  //                         `D.B`
+  //                         `.C.`
   fn(corners: #(Tree, Tree)) {
     let #(Tree(x1, y1), Tree(x2, y2)) = corners
-    let width = int.absolute_value(x2 - x1)
+    // displacement between the corners:
+    // if aligned: one of these is zero
+    // if rotated: both are non-zero
+    let dx = x2 - x1
+    let dy = y1 - y2
 
-    // they must be in the same row
-    y1 == y2
-    // and they must have vertically-opposed bottom corners (directly) below,
+    {
+      // the corners must be in the same row if aligned
+      y1 == y2
+      // or be ordered left-to-right (arbitrarily chosen -- they must be sorted to
+      // uniquely ID the square and avoid double-counting)
+      || x1 < x2
+    }
+    // and they must have opposing corners (perpendicularly) across,
     // by distance `width` (squares have equal sides :) )
-    && set.contains(Tree(x1, y1 - width), in: forest)
-    && set.contains(Tree(x2, y2 - width), in: forest)
+    && set.contains(Tree(x1 - dy, y1 - dx), in: forest)
+    && set.contains(Tree(x2 - dy, y2 - dx), in: forest)
   }
 }
 
@@ -65,12 +74,11 @@ pub fn solve(map: String) -> Int {
       |> option.values
     })
     |> list.flatten
-    |> set.from_list
 
   // count those tree-pairs that create squares
   forest
   |> pairs
-  |> set.filter(keeping: is_square(forest))
+  |> set.filter(keeping: is_square(forest |> set.from_list))
   |> set.size
 }
 
