@@ -71,9 +71,9 @@ fn loop_lengths(barcode: String, l: Int, max: Int) -> Option(Int) {
   }
 }
 
-fn find_min_instructions(barcode: String) -> Result(Int, Nil) {
+fn find_min_instructions(barcode: String) -> Int {
   case loop_lengths(barcode, 1, string.length(barcode)) {
-    Some(n) -> Ok(n)
+    Some(n) -> n
     None -> panic as "No such min instruction set"
   }
 }
@@ -82,10 +82,9 @@ pub fn solve(barcodes: String) -> Int {
   let barcodes = barcodes
   |> string.trim
   |> string.split(on: "\n")
+  |> string.concat
 
-  barcodes
-  |> list.filter_map(find_min_instructions)
-  |> list.fold(from: 0, with: fn(acc, instructions) { acc + instructions })
+  find_min_instructions(barcodes)
 }
 
 pub fn main() -> Nil {
