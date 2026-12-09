@@ -18,6 +18,10 @@ pub fn given_button_examples_test() {
     #(26, "[bksp]", 2),
     #(26, "[bksp] [bksp]", 0),
     #(26, "[bksp] [bksp] [bksp]", 0),
+    #(4096, "[*2]", 8192),
+    #(4096, "[*2] [*2]", 8192),
+    #(4096, "[*2] [*2]", 8192),
+    #(10, "[1->0]", 0),
   ]
 
   list.each(cases, fn(test_case) {
@@ -29,7 +33,8 @@ pub fn given_button_examples_test() {
         panic as { "Buttons should parse: " <> given <> "\n" <> "\tBut: " <> e }
     }
 
-    assert day05.compute(start, parsed) == Ok(expected |> int.to_string)
+    assert day05.compute(start |> int.to_string, parsed)
+      == Ok(expected |> int.to_string)
       as {
         "Failed computation:\n"
         <> "\tgiven:  "
@@ -45,6 +50,13 @@ pub fn given_button_examples_test() {
 }
 
 pub fn sum_distinct_numbers_test() {
-  let buttons = "[9] [*9] [/2] [1->9] [oct] [bksp]"
-  assert day05.solve(buttons) == Ok(4268)
+  let cases = [
+    #("[9] [*9] [/2] [1->9] [oct] [bksp]", 35_332_647),
+    #("[1]", 1234),
+    #("[1] [bksp]", 1234),
+  ]
+  list.each(cases, fn(test_case) {
+    let #(buttons, expected) = test_case
+    assert day05.solve(buttons) == Ok(expected)
+  })
 }

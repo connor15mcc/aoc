@@ -1,11 +1,12 @@
 import gleam/int
 import gleam/io
 import gleam/list
+import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
 import simplifile
 
-const max_presses = 3
+const screen_overflow = Some(4)
 
 pub type Button {
   Append(String)
@@ -48,12 +49,15 @@ pub fn parse(buttons: String) -> Result(List(Button), String) {
   })
 }
 
-pub fn compute(start: Int, button_seq: List(Button)) -> Result(String, String) {
+pub fn compute(
+  start: String,
+  button_seq: List(Button),
+) -> Result(String, String) {
   let apply = fn(prev: Result(String, String), btn: Button) {
     use prev <- result.try(prev)
     use n <- result.try(parse_int(prev))
 
-    let btn = case btn {
+    let next = case btn {
       Append(a) -> {
         use a <- result.try(parse_int(a))
         Ok(n * 10 + a |> int.to_string)
@@ -70,39 +74,63 @@ pub fn compute(start: Int, button_seq: List(Button)) -> Result(String, String) {
           "Failed to divide by: " <> a |> int.to_string
         })
       }
-      Replace(a, b) -> Ok(string.replace(prev, each: a, with: b))
+      Replace(a, b) -> {
+        string.replace(prev, each: a, with: b)
+        // round-trip through ints to handle the case of
+        // 10 -> Replace(1, 0) -> 00 (should be `0`)
+        |> parse_int
+        |> result.map(int.to_string)
+      }
       Octal -> to_octal(prev)
-      Backspace -> Ok(case string.length(prev) {
-        0 | 1 -> "0"
-        _ -> string.slice(prev, at_index: 0, length: string.length(prev) - 1)
-      })
+      Backspace ->
+        Ok(case string.length(prev) {
+          0 | 1 -> "0"
+          _ -> string.slice(prev, at_index: 0, length: string.length(prev) - 1)
+        })
     }
-    case btn {
-      Ok("") -> Ok("0")
-      a -> a
+    use displayed <- result.try(next)
+    case screen_overflow {
+      Some(max) ->
+        case string.length(displayed) > max {
+          // "if a button would cause the value displayed by the screen to exceed
+          // four digits, that button instead does nothing."
+          // (rewind to `prev` instead of `displayed`)
+          True -> Ok(prev)
+          False -> Ok(displayed)
+        }
+      None -> Ok(displayed)
     }
   }
 
   button_seq
-  |> list.fold(Ok(start |> int.to_string), apply)
+  |> list.fold(Ok(start), apply)
 }
 
-fn sequences(items: List(a), size: Int) -> List(List(a)) {
-  case size {
-    0 -> [[]]
-    _ -> {
-      sequences(items, size - 1)
-      |> list.flat_map(fn(prefix) {
-        items
-        |> list.map(fn(item) {
-          // singly-linked list, so build each in reverse
-          [item, ..prefix]
-        })
+fn reachable(
+  buttons: List(Button),
+  visited: List(String),
+  frontier: List(String),
+) -> Result(List(String), String) {
+  case frontier {
+    // we've seen it all
+    [] -> Ok(visited)
+    [current, ..rest] -> {
+      // any selection of a new button is reachable from here
+      use next <- result.try({
+        buttons
+        |> list.try_map(fn(button) { compute(current, [button]) })
       })
+      let new =
+        next
+        // multiple buttons may lead to the same output state, so de-dupe
+        |> list.unique
+        // don't loop the places we've been
+        |> list.filter(keeping: fn(value) { !list.contains(visited, value) })
+
+      // BFS since we _append_ to the frontier
+      reachable(buttons, list.append(visited, new), list.append(rest, new))
     }
   }
-  // and reverse them at the end
-  |> list.map(list.reverse)
 }
 
 fn parse_int(value: String) -> Result(Int, String) {
@@ -130,17 +158,13 @@ fn to_octal(n: String) -> Result(String, String) {
 pub fn solve(buttons: String) -> Result(Int, String) {
   use buttons <- result.try(buttons |> parse)
 
-  let button_presses =
-    int.range(from: 0, to: max_presses + 1, with: [], run: fn(acc, presses) {
-      list.append(acc, sequences(buttons, presses))
-    })
+  use values <- result.try(
+    // we start with `0` displayed on the calculator
+    reachable(buttons, ["0"], ["0"]),
+  )
 
-  button_presses
-  |> list.try_map(fn(presses) {
-    compute(0, presses)
-    |> result.try(parse_int)
-  })
-  |> result.map(list.unique)
+  values
+  |> list.try_map(parse_int)
   |> result.map(fn(values) {
     list.fold(values, 0, fn(value, acc) { value + acc })
   })
