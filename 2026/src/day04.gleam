@@ -79,10 +79,11 @@ fn find_min_instructions(barcode: String) -> Int {
 }
 
 pub fn solve(barcodes: String) -> Int {
-  let barcodes = barcodes
-  |> string.trim
-  |> string.split(on: "\n")
-  |> string.concat
+  let barcodes =
+    barcodes
+    |> string.trim
+    |> string.split(on: "\n")
+    |> string.concat
 
   find_min_instructions(barcodes)
 }
