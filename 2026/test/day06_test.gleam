@@ -11,6 +11,11 @@ pub fn given_example_test() {
 3-1
 8-3
 "
-  let expected = Ok("6")
-  assert day06.solve(input) == expected as { "Failed input:\n" <> input }
+  let fixed_positions = [
+    #("1", #(11, 20)),
+    #("2", #(10, 22)),
+    #("3", #(12, 20)),
+  ]
+  let expected = Ok(#(12, 22))
+  assert day06.solve(input, fixed_positions, "7") == expected
 }
